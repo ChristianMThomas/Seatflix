@@ -7,7 +7,7 @@ import Watchpg from "./pages/Watchpg";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import { AuthProvider } from "./context/AuthContext";
-import { SpookyProvider } from "./context/SpookyContext";
+import { HolidayProvider } from "./context/HolidayContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Profile from "./pages/Profiles";
 
@@ -15,7 +15,7 @@ const App = () => {
   return (
     <AuthProvider>
       <Router>
-        <SpookyProvider>
+        <HolidayProvider>
           <Routes>
             <Route path="/" element={<Login />} />
             <Route path="/login" element={<Login />} />
@@ -55,7 +55,7 @@ const App = () => {
               />
             </Route>
           </Routes>
-        </SpookyProvider>
+        </HolidayProvider>
       </Router>
     </AuthProvider>
   );

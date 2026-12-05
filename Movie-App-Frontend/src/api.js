@@ -48,6 +48,7 @@ export const endpoints = {
   uploadAvatar: `/api/v1/users/upload-avatar`,
   getUser: `/api/v1/users`,
   getCurrentUser: `/api/v1/users/me`,
+  history: `/api/v1/history`,
 };
 
 export default api;

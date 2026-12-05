@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import Row from '../components/Row';
 import { tmdb, img, withType } from '../tmdb';
+import { recordWatch } from '../history';
 
 const EMBED_HOST = import.meta.env.VITE_EMBED_HOST;
 
@@ -17,6 +18,9 @@ const Watchpg = () => {
   const { type, id } = useParams(); // Extract media type (movie/tv) and ID
   const [searchParams] = useSearchParams();
   const autoplay = searchParams.get('play') === '1';
+  // Resume links from the profile page carry the last season/episode watched
+  const startSeason = Number(searchParams.get('s')) || 1;
+  const startEpisode = Number(searchParams.get('e')) || 1;
 
   const [details, setDetails] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -48,8 +52,8 @@ const Watchpg = () => {
   // Load details (with cast, trailers, logos, recommendations) and reset per-title state
   useEffect(() => {
     setDetails(null);
-    setSeason(1);
-    setEpisode(1);
+    setSeason(startSeason);
+    setEpisode(startEpisode);
     setSeasonData(null);
     setPlaying(autoplay);
     setLightsOff(false);
@@ -63,7 +67,21 @@ const Watchpg = () => {
     })
       .then(setDetails)
       .catch((err) => console.error('Error fetching details:', err));
-  }, [type, id, autoplay]);
+  }, [type, id, autoplay, startSeason, startEpisode]);
+
+  // Add to the profile's watch history once playback starts (and on each new episode)
+  useEffect(() => {
+    // Skip the render where `details` still belongs to the previous title
+    if (!playing || !details || String(details.id) !== id) return;
+    recordWatch({
+      mediaType: type,
+      tmdbId: details.id,
+      title: details.title || details.name,
+      posterPath: details.poster_path,
+      backdropPath: details.backdrop_path,
+      ...(type === 'tv' && { season, episode }),
+    });
+  }, [playing, details, type, id, season, episode]);
 
   // Fetch season details to get the episode list
   useEffect(() => {

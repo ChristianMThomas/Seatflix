@@ -4,6 +4,10 @@ import api, { endpoints } from "../api";
 import Spinner from "../components/Spinner";
 import { tmdb, img } from "../tmdb";
 import { avatarUrl, prepareAvatar } from "../avatar";
+import { fetchHistory, isDevSession, removeFromHistory } from "../history";
+import WatchHistory from "../components/WatchHistory";
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 function Profile() {
   const { logout, user: authUser, updateUser } = useAuth();
@@ -15,6 +19,9 @@ function Profile() {
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState(null);
   const [banner, setBanner] = useState(null);
+  const [history, setHistory] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyError, setHistoryError] = useState(null);
   const fileInputRef = useRef();
 
   // Keep the navbar avatar in sync with the server copy
@@ -25,6 +32,13 @@ function Profile() {
   };
 
   useEffect(() => {
+    // Dev login has no backend account; show the placeholder user it signed in with
+    if (isDevSession()) {
+      setUser({ ...authUser, dateJoined: new Date().toISOString().slice(0, 10) });
+      setLoading(false);
+      return;
+    }
+
     const userId = localStorage.getItem("userId");
     if (!userId) {
       setError("User ID not found.");
@@ -45,6 +59,26 @@ function Profile() {
         setLoading(false);
       });
   }, []);
+
+  useEffect(() => {
+    fetchHistory()
+      .then(setHistory)
+      .catch((err) => {
+        console.error("Error fetching watch history:", err);
+        setHistoryError("Couldn't load your watch history.");
+      })
+      .finally(() => setHistoryLoading(false));
+  }, []);
+
+  // Optimistic: drop it right away, put it back if the server says no
+  const handleRemove = (entry) => {
+    const previous = history;
+    setHistory((items) => items.filter((item) => item !== entry));
+    removeFromHistory(entry.mediaType, entry.tmdbId).catch((err) => {
+      console.error("Failed to remove from history:", err);
+      setHistory(previous);
+    });
+  };
 
   // Decorative banner: a random backdrop from this week's trending titles
   useEffect(() => {
@@ -137,10 +171,11 @@ function Profile() {
     );
   }
 
+  const weekAgo = Date.now() - WEEK_MS;
   const stats = [
-    { label: "Movies Watched", value: 0 },
-    { label: "Favorites", value: 0 },
-    { label: "Watchlist", value: 0 },
+    { label: "Movies Watched", value: history.filter((entry) => entry.mediaType === "movie").length },
+    { label: "Shows Watched", value: history.filter((entry) => entry.mediaType === "tv").length },
+    { label: "This Week", value: history.filter((entry) => new Date(entry.watchedAt).getTime() > weekAgo).length },
   ];
 
   return (
@@ -267,6 +302,8 @@ function Profile() {
                 </div>
               ))}
             </div>
+
+            <WatchHistory history={history} loading={historyLoading} error={historyError} onRemove={handleRemove} />
 
             <div className="grid md:grid-cols-[1.4fr_1fr] gap-5 items-start">
               {/* Details */}

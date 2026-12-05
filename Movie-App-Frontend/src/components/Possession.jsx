@@ -1,28 +1,28 @@
 import { useEffect, useRef, useState } from "react";
 
-// The switches it turns on, in order (matched by data-spooky-toggle in SpookyControls)
-const SWITCHES = ["theme", "music", "scares"];
+// The switches it turns on, in order (matched by data-holiday-toggle in HolidayControls)
+const SWITCHES = ["theme", "music"];
 // How long the stolen cursor takes to crawl over to the first switch, then hop to each next one
 const TRAVEL_MS = 2800;
 const HOP_MS = 700;
 // Beat after each click so the user sees it land
 const CLICK_PAUSE_MS = 450;
-// How long "LET GO" keeps strobing after the user stops fighting
-const LET_GO_MS = 650;
+// How long "LET IT SNOW" stays up after the user stops fighting
+const MESSAGE_MS = 650;
 // Pixels of real mouse movement that count as fighting back
 const FIGHT_THRESHOLD = 3;
 
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-// The site takes the mouse: the real cursor vanishes, a fake one drifts over to the spooky
-// switches on its own and clicks every one that's off. Moving the real mouse makes the fake one thrash and flashes "LET GO".
+// The site takes the mouse: the real cursor vanishes, a fake one drifts over to the holiday
+// switches on its own and clicks every one that's off. Moving the real mouse makes the fake one thrash and shows "LET IT SNOW".
 const Possession = ({ from, onDone }) => {
   const cursorRef = useRef(null);
   const [pressed, setPressed] = useState(false);
   const [fighting, setFighting] = useState(false);
 
   useEffect(() => {
-    const find = (name) => document.querySelector(`[data-spooky-toggle="${name}"]`);
+    const find = (name) => document.querySelector(`[data-holiday-toggle="${name}"]`);
     if (!find(SWITCHES[0]) || document.hidden) {
       onDone();
       return;
@@ -46,7 +46,7 @@ const Possession = ({ from, onDone }) => {
       if (now < resumeAt) return place(pos.x, pos.y);
 
       if (!leg) {
-        // The music and scare buttons only appear once the theme is on; skip any already switched on
+        // The music button only appears once the theme is on; skip any already switched on
         const target = find(SWITCHES[index]);
         if (!target || target.getAttribute("aria-pressed") === "true") {
           if (++index >= SWITCHES.length) {
@@ -94,7 +94,7 @@ const Possession = ({ from, onDone }) => {
       struggle = 45;
       setFighting(true);
       clearTimeout(letGoTimer);
-      letGoTimer = setTimeout(() => setFighting(false), LET_GO_MS);
+      letGoTimer = setTimeout(() => setFighting(false), MESSAGE_MS);
     };
     window.addEventListener("pointermove", onMove);
 
@@ -112,7 +112,7 @@ const Possession = ({ from, onDone }) => {
     <div className="fixed inset-0 z-[200] cursor-none select-none" role="presentation" onClickCapture={(e) => e.preventDefault()}>
       {fighting && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none" aria-hidden="true">
-          <p className="let-go">LET GO</p>
+          <p className="let-it-snow">LET IT SNOW</p>
         </div>
       )}
       <div ref={cursorRef} className="absolute top-0 left-0 pointer-events-none will-change-transform" aria-hidden="true">
