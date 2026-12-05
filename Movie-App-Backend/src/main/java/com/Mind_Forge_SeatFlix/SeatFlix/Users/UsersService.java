@@ -8,6 +8,7 @@ import java.util.Optional;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import com.Mind_Forge_SeatFlix.SeatFlix.WatchHistory.WatchHistoryService;
 import com.Mind_Forge_SeatFlix.SeatFlix.entity.Users;
 
 import jakarta.transaction.Transactional;
@@ -21,10 +22,13 @@ public class UsersService {
 
     private final UsersRepository usersRepository;
     private final BCryptPasswordEncoder passwordEncoder;
+    private final WatchHistoryService watchHistoryService;
 
-    public UsersService(UsersRepository usersRepository, BCryptPasswordEncoder passwordEncoder) {
+    public UsersService(UsersRepository usersRepository, BCryptPasswordEncoder passwordEncoder,
+            WatchHistoryService watchHistoryService) {
         this.usersRepository = usersRepository;
         this.passwordEncoder = passwordEncoder;
+        this.watchHistoryService = watchHistoryService;
     }
 
     /**
@@ -93,6 +97,7 @@ public class UsersService {
         if (!exists) {
             throw new IllegalStateException("User with id " + id + " does not exist");
         }
+        watchHistoryService.clearHistory(id);
         usersRepository.deleteById(id);
     }
 

@@ -89,6 +89,10 @@ public class UsersConfig {
                 // Public endpoints MUST be first - allow all methods
                 .requestMatchers("/api/v1/users/login", "/api/v1/users/register").permitAll()
 
+                // Spring forwards 400/404/500 responses to /error, where the JWT filter doesn't
+                // run; without this they'd be rewritten as 401 and log the user out
+                .requestMatchers("/error").permitAll()
+
                 // All other endpoints require authentication
                 .anyRequest().authenticated()
             )
